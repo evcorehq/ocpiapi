@@ -33,6 +33,7 @@ BUF
   git config user.name "Test"
   git config user.email "test@example.com"
   git config commit.gpgsign false
+  git config tag.gpgsign false
   git commit --quiet --allow-empty --message "chore: start"
   git tag empty
 
