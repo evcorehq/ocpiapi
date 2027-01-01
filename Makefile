@@ -178,10 +178,10 @@ PROTO_BIN := $(CURDIR)/bin
 PROTO_BASE ?=
 
 proto-tools: ## Install buf and the protoc plugins, at the pinned versions, into ./bin.
-	@GOBIN=$(PROTO_BIN) go install github.com/bufbuild/buf/cmd/buf@$(BUF_VERSION)
-	@GOBIN=$(PROTO_BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@$(PROTOC_GEN_GO_VERSION)
-	@GOBIN=$(PROTO_BIN) go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@$(PROTOC_GEN_GO_GRPC_VERSION)
-	@GOBIN=$(PROTO_BIN) go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@$(GRPC_GATEWAY_VERSION)
+	@GOBIN="$(PROTO_BIN)" go install github.com/bufbuild/buf/cmd/buf@$(BUF_VERSION)
+	@GOBIN="$(PROTO_BIN)" go install google.golang.org/protobuf/cmd/protoc-gen-go@$(PROTOC_GEN_GO_VERSION)
+	@GOBIN="$(PROTO_BIN)" go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@$(PROTOC_GEN_GO_GRPC_VERSION)
+	@GOBIN="$(PROTO_BIN)" go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@$(GRPC_GATEWAY_VERSION)
 
 proto: proto-tools ## Lint the protos and generate the Go code. Commit the result.
 	@PATH="$(PROTO_BIN):$$PATH" buf lint
