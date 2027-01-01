@@ -2,7 +2,10 @@
 // it to connect to other platforms and, from milestone M4 on, to give and get
 // the objects of OCPI.
 //
-// This package has no code. Each service has a package of its own.
+// This package has no code. Each service has a package of its own:
+//
+//   - [github.com/evcorehq/ocpiapi/connections] manages the connections to
+//     other platforms.
 //
 // # The other parts of the engine
 //

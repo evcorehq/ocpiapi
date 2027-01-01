@@ -1,0 +1,25 @@
+# Code generation for the protos under proto/. The generated Go code is
+# committed, next to the package doc.go, at the Go import path that the
+# go_package option of each proto names. CI checks that it is up to date.
+#
+# The plugins run locally, at the versions that the Makefile pins, so
+# generation needs no network service.
+version: v2
+plugins:
+  - local: protoc-gen-go
+    out: .
+    opt:
+      - module=github.com/evcorehq/ocpiapi
+  - local: protoc-gen-go-grpc
+    out: .
+    opt:
+      - module=github.com/evcorehq/ocpiapi
+  # REST: a reverse proxy for each service that proto/http.yaml gives a path.
+  # The strategy "all" shows the plugin every service at once: it refuses a
+  # path of a service that it does not see.
+  - local: protoc-gen-grpc-gateway
+    out: .
+    strategy: all
+    opt:
+      - module=github.com/evcorehq/ocpiapi
+      - grpc_api_configuration=proto/http.yaml

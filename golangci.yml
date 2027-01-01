@@ -80,6 +80,10 @@ linters:
           allow:
             - $gostd
             - github.com/evcorehq/ocpiapi
+            # The code that buf generates, and REST (ADR 0014 of the engine).
+            - google.golang.org/grpc
+            - google.golang.org/protobuf
+            - github.com/grpc-ecosystem/grpc-gateway/v2
   exclusions:
     # Generated code (sqlc, buf, protoc) is not linted.
     generated: lax

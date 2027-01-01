@@ -8,9 +8,15 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Features
+
+- The package `connections` is the API for the connections to other platforms, in
+  gRPC and REST: our own roles, create, register, renew, list and remove.
+
 ### Build System
 
 - The shared Go tooling, the testing policy and the workflows of the OCPI
   engine.
+- `make proto` generates the Go code, and CI checks that it is up to date.
 
 [Unreleased]: https://github.com/evcorehq/ocpiapi/commits/main
