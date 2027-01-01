@@ -1,0 +1,284 @@
+syntax = "proto3";
+
+package ocpiapi.connections.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/evcorehq/ocpiapi/connections;connections";
+
+// ConnectionService manages the connections of the engine: the registration
+// with each other platform, and our own roles. The core of the engine serves it.
+//
+// Errors, as gRPC status codes:
+//
+//   - INVALID_ARGUMENT: a field breaks a rule that its comment gives.
+//   - NOT_FOUND: there is no connection with the ID.
+//   - FAILED_PRECONDITION: we have no own roles yet, the connection is not
+//     registered, or a renewal of its credentials is running.
+//   - UNAVAILABLE: the other platform gave no valid answer. The text says which
+//     request failed.
+//   - ABORTED: the other platform refused. The text has its HTTP status code and
+//     its OCPI status code.
+service ConnectionService {
+  // SetRoles replaces our own roles: the parties that this platform is. No
+  // connection works without one. The other platforms see the change after
+  // UpdateCredentials.
+  rpc SetRoles(SetRolesRequest) returns (SetRolesResponse);
+
+  // GetRoles returns our own roles.
+  rpc GetRoles(GetRolesRequest) returns (GetRolesResponse);
+
+  // CreateConnection makes the first token for another platform, the
+  // CREDENTIALS_TOKEN_A of OCPI. Give the token and the versions URL to the
+  // operator of that platform, which then registers with us.
+  rpc CreateConnection(CreateConnectionRequest) returns (CreateConnectionResponse);
+
+  // Register registers us with another platform. Its operator gives the token
+  // and the versions URL.
+  //
+  // After UNAVAILABLE, the other platform may have registered us. Its operator
+  // must check that, remove the connection and give a new token.
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+
+  // UpdateCredentials sends our present roles and endpoints with a new token to
+  // the other platform, and gets a new token from it. Call it when a token may
+  // be known to others, and after a change of our roles or modules.
+  //
+  // After UNAVAILABLE, the other platform may use our new token already, and it
+  // may refuse our calls until it renews its credentials too.
+  rpc UpdateCredentials(UpdateCredentialsRequest) returns (UpdateCredentialsResponse);
+
+  // GetConnection returns one connection.
+  rpc GetConnection(GetConnectionRequest) returns (GetConnectionResponse);
+
+  // ListConnections returns the connections, in pages, oldest first.
+  rpc ListConnections(ListConnectionsRequest) returns (ListConnectionsResponse);
+
+  // DeleteConnection tells a registered platform that we unregister, and
+  // removes the connection. It removes the connection also when the other
+  // platform does not answer or refuses. This cannot be undone.
+  rpc DeleteConnection(DeleteConnectionRequest) returns (DeleteConnectionResponse);
+}
+
+// ConnectionStatus is the state of a connection.
+enum ConnectionStatus {
+  // Not used.
+  CONNECTION_STATUS_UNSPECIFIED = 0;
+
+  // The registration is not complete.
+  CONNECTION_STATUS_PENDING = 1;
+
+  // Both platforms can call each other.
+  CONNECTION_STATUS_REGISTERED = 2;
+}
+
+// Connection is the registration with one other platform.
+message Connection {
+  // The ID that the engine gave to the connection.
+  string connection_id = 1;
+
+  // Whether the registration is complete.
+  ConnectionStatus status = 2;
+
+  // The URL of the versions endpoint of the other platform. Empty while it is
+  // not known.
+  string versions_url = 3;
+
+  // The OCPI version of the connection, such as "2.3.0". Empty while the
+  // registration is not complete.
+  string ocpi_version = 4;
+
+  // The Hub party of the other platform: its country code and its party ID, as
+  // one text of five characters. Empty when it is not a Hub.
+  string hub_party_id = 5;
+
+  // The roles of the other platform. In OCPI 2.3.0, a Hub lists also the parties
+  // behind it.
+  repeated CredentialsRole roles = 6;
+
+  // The endpoints of the other platform.
+  repeated Endpoint endpoints = 7;
+
+  // When the connection was made.
+  google.protobuf.Timestamp create_time = 8;
+}
+
+// CredentialsRole is a role that a party has on a platform (OCPI 2.3.0,
+// Credentials, CredentialsRole class).
+message CredentialsRole {
+  // Required. The type of role, with the value of the spec: CPO, EMSP, NAP, NSP,
+  // OTHER or SCSP (OCPI 2.3.0, Types, Role enum).
+  string role = 1;
+
+  // Required. The details of the party.
+  BusinessDetails business_details = 2;
+
+  // Required. The ID of the party: three characters.
+  string party_id = 3;
+
+  // Required. The country of the party: two letters, as in ISO 3166 alpha-2.
+  string country_code = 4;
+}
+
+// BusinessDetails are the details of a party (OCPI 2.3.0, Locations,
+// BusinessDetails class).
+message BusinessDetails {
+  // Required. The name, at most 100 characters.
+  string name = 1;
+
+  // The URL of the website. Empty when there is none.
+  string website = 2;
+
+  // The logo. Unset when there is none.
+  Image logo = 3;
+}
+
+// Image is a picture at a URL (OCPI 2.3.0, Locations, Image class).
+message Image {
+  // Required. The URL of the picture.
+  string url = 1;
+
+  // The URL of a small version of the picture. Empty when there is none.
+  string thumbnail = 2;
+
+  // Required. What the picture shows, with the value of the spec, such as
+  // OPERATOR (OCPI 2.3.0, Locations, ImageCategory enum).
+  string category = 3;
+
+  // Required. The file type, such as png. At most 4 characters.
+  string type = 4;
+
+  // The width of the picture, at most 99999.
+  optional int32 width = 5;
+
+  // The height of the picture, at most 99999.
+  optional int32 height = 6;
+}
+
+// Endpoint is one side of one module of a platform (OCPI 2.3.0, Versions,
+// Endpoint class).
+message Endpoint {
+  // The module, such as locations. A platform can have modules of its own.
+  string identifier = 1;
+
+  // The interface: SENDER or RECEIVER. It means nothing for the module
+  // credentials.
+  string role = 2;
+
+  // The URL of the endpoint.
+  string url = 3;
+}
+
+// SetRolesRequest gives our own roles.
+message SetRolesRequest {
+  // Required. At least one role. Each one needs a different combination of role,
+  // country code and party ID.
+  repeated CredentialsRole roles = 1;
+}
+
+// SetRolesResponse returns our own roles.
+message SetRolesResponse {
+  // Our roles now.
+  repeated CredentialsRole roles = 1;
+}
+
+// GetRolesRequest has no fields.
+message GetRolesRequest {}
+
+// GetRolesResponse returns our own roles.
+message GetRolesResponse {
+  // Our roles. Empty until SetRoles.
+  repeated CredentialsRole roles = 1;
+}
+
+// CreateConnectionRequest has no fields.
+message CreateConnectionRequest {}
+
+// CreateConnectionResponse is what the other platform needs to register.
+message CreateConnectionResponse {
+  // The new connection. It is pending until the other platform registers.
+  Connection connection = 1;
+
+  // The CREDENTIALS_TOKEN_A for the other platform. The engine returns it only
+  // here, because it keeps only a hash.
+  string token = 2 [debug_redact = true];
+
+  // The URL of our versions endpoint.
+  string versions_url = 3;
+}
+
+// RegisterRequest is what the operator of the other platform gave us.
+message RegisterRequest {
+  // Required. The URL of its versions endpoint. It must be https.
+  string versions_url = 1;
+
+  // Required. The CREDENTIALS_TOKEN_A, as plain text and not in Base64. At most
+  // 64 characters.
+  string token = 2 [debug_redact = true];
+}
+
+// RegisterResponse returns the connection.
+message RegisterResponse {
+  // The new connection. It is registered.
+  Connection connection = 1;
+}
+
+// UpdateCredentialsRequest names a connection.
+message UpdateCredentialsRequest {
+  // Required. The ID of the connection.
+  string connection_id = 1;
+}
+
+// UpdateCredentialsResponse returns the connection.
+message UpdateCredentialsResponse {
+  // The connection, with the roles and endpoints that the other platform has
+  // now.
+  Connection connection = 1;
+}
+
+// GetConnectionRequest names a connection.
+message GetConnectionRequest {
+  // Required. The ID of the connection.
+  string connection_id = 1;
+}
+
+// GetConnectionResponse returns the connection.
+message GetConnectionResponse {
+  // The connection.
+  Connection connection = 1;
+}
+
+// ListConnectionsRequest asks for one page of connections.
+message ListConnectionsRequest {
+  // The largest number of connections to return, up to 1000. 0 means 100.
+  int32 page_size = 1;
+
+  // The next_page_token of the page before. Empty means the first page.
+  string page_token = 2;
+}
+
+// ListConnectionsResponse is one page of connections.
+message ListConnectionsResponse {
+  // The connections of the page, oldest first.
+  repeated Connection connections = 1;
+
+  // The page_token of the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+// DeleteConnectionRequest names the connection to remove.
+message DeleteConnectionRequest {
+  // Required. The ID of the connection.
+  string connection_id = 1;
+}
+
+// DeleteConnectionResponse says what the other platform knows.
+message DeleteConnectionResponse {
+  // Whether the other platform confirmed that we unregistered. False also for a
+  // connection that was pending, because that platform was not registered.
+  bool platform_unregistered = 1;
+
+  // Why a registered platform did not confirm. Its operator must then remove the
+  // connection by hand. Empty otherwise.
+  string failure = 2;
+}

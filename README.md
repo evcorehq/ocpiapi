@@ -8,8 +8,10 @@
 `ocpiapi` is the API of the EVCore OCPI engine for a CSMS, in gRPC and REST. It
 holds the protos and the Go code generated from them.
 
-> **Status:** in development, before v1.0.0. It has no service yet: the one for
-> the connections comes first. [CHANGELOG.md](CHANGELOG.md) lists each change.
+> **Status:** in development, before v1.0.0. It has the service for the
+> connections, in the package [connections](connections/README.md). The services
+> of the modules come with milestone M4. [CHANGELOG.md](CHANGELOG.md) lists each
+> change.
 
 ## Overview
 
@@ -28,7 +30,11 @@ one is a service here, and the program that owns the data serves it.
 
 ## Dependencies
 
-None yet.
+| Module | Why |
+| --- | --- |
+| [`google.golang.org/grpc`](https://github.com/grpc/grpc-go) | The generated clients and servers ([ADR 0014](https://github.com/evcorehq/ocpi/blob/main/docs/adr/0014-csms-api.md)) |
+| [`google.golang.org/protobuf`](https://github.com/protocolbuffers/protobuf-go) | The generated messages |
+| [`github.com/grpc-ecosystem/grpc-gateway/v2`](https://github.com/grpc-ecosystem/grpc-gateway) | The REST paths of each service |
 
 ## Documentation
 

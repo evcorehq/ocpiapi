@@ -1,0 +1,28 @@
+# The REST paths of the API. grpc-gateway reads this file when it generates the
+# *.pb.gw.go code, so the protos hold no HTTP option and import nothing from
+# Google.
+type: google.api.Service
+config_version: 3
+
+http:
+  rules:
+    - selector: ocpiapi.connections.v1.ConnectionService.SetRoles
+      put: "/v1/roles"
+      body: "*"
+    - selector: ocpiapi.connections.v1.ConnectionService.GetRoles
+      get: "/v1/roles"
+    - selector: ocpiapi.connections.v1.ConnectionService.CreateConnection
+      post: "/v1/connections"
+      body: "*"
+    - selector: ocpiapi.connections.v1.ConnectionService.Register
+      post: "/v1/connections:register"
+      body: "*"
+    - selector: ocpiapi.connections.v1.ConnectionService.UpdateCredentials
+      post: "/v1/connections/{connection_id}:updateCredentials"
+      body: "*"
+    - selector: ocpiapi.connections.v1.ConnectionService.GetConnection
+      get: "/v1/connections/{connection_id}"
+    - selector: ocpiapi.connections.v1.ConnectionService.ListConnections
+      get: "/v1/connections"
+    - selector: ocpiapi.connections.v1.ConnectionService.DeleteConnection
+      delete: "/v1/connections/{connection_id}"
