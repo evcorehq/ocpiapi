@@ -18,5 +18,6 @@ with the section names of Conventional Changelog. The project follows
 - The shared Go tooling, the testing policy and the workflows of the OCPI
   engine.
 - `make proto` generates the Go code, and CI checks that it is up to date.
+- `golang.org/x/net` is v0.65.0, because GO-2026-7051 affects v0.63.0.
 
 [Unreleased]: https://github.com/evcorehq/ocpiapi/commits/main
